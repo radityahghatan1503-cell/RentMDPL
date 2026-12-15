@@ -1,48 +1,80 @@
 
 import 'package:flutter/foundation.dart';
+import '../models/category_model.dart';
+import '../models/product_model.dart';
+import '../repositories/category_repository.dart';
+import '../repositories/product_repository.dart';
 
 class HomeViewModel extends ChangeNotifier {
+  final CategoryRepository _categoryRepository;
+  final ProductRepository _productRepository;
+
+  HomeViewModel(
+    this._categoryRepository,
+    this._productRepository,
+  );
+
+  // STATE
+  List<CategoryModel> _categories = [];
+  List<ProductModel> _popularProducts = [];
+
   bool _isLoading = false;
   String? _errorMessage;
 
+  // GETTERS
+  List<CategoryModel> get categories =>
+      List.unmodifiable(_categories);
+
+  List<ProductModel> get popularProducts =>
+      List.unmodifiable(_popularProducts);
+
   bool get isLoading => _isLoading;
+
   String? get errorMessage => _errorMessage;
 
-  // TODO: Tambahkan setelah Model tersedia.
-  // List<CategoryModel> _categories = [];
-  // List<ProductModel> _popularProducts = [];
+  bool get isEmpty =>
+      _categories.isEmpty && _popularProducts.isEmpty;
 
-  void _setLoading(bool value) {
-    _isLoading = value;
-    notifyListeners();
-  }
-
-  void _setError(String? message) {
-    _errorMessage = message;
-    notifyListeners();
-  }
-
+  // LOAD HOME DATA
   Future<void> loadHomeData() async {
-    _setError(null);
-    _setLoading(true);
+    if (_isLoading) return;
+
+    _isLoading = true;
+    _errorMessage = null;
+
+    notifyListeners();
 
     try {
-      // TODO: Mengambil kategori dari CategoryRepository.
-      // TODO: Mengambil produk dari ProductRepository.
+      final categories =
+          await _categoryRepository.getAllCategories();
 
-      _setError('Repository belum tersedia');
+      final products =
+          await _productRepository.getAllProducts(
+        onlyAvailable: true,
+      );
+
+      _categories = categories;
+
+      // Menampilkan maksimal 6 produk rekomendasi.
+      _popularProducts = products.take(6).toList();
+
     } catch (e) {
-      _setError('Gagal memuat halaman Home: $e');
+      _errorMessage = 'Gagal memuat data Home';
+
     } finally {
-      _setLoading(false);
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
+  // REFRESH HOME DATA
   Future<void> refreshHomeData() async {
     await loadHomeData();
   }
 
+  // CLEAR ERROR
   void clearError() {
-    _setError(null);
+    _errorMessage = null;
+    notifyListeners();
   }
 }

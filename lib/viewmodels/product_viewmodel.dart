@@ -1,110 +1,209 @@
 
 import 'package:flutter/foundation.dart';
+import '../models/product_model.dart';
+import '../repositories/product_repository.dart';
 
 class ProductViewModel extends ChangeNotifier {
+  final ProductRepository _repository;
+
+  ProductViewModel(this._repository);
+
+  // STATE
+  List<ProductModel> _products = [];
+  ProductModel? _selectedProduct;
+
   bool _isLoading = false;
+  bool _isDetailLoading = false;
   String? _errorMessage;
 
-  bool get isLoading => _isLoading;
+  int? _selectedCategoryId;
+  String _searchKeyword = '';
+  bool _onlyAvailable = false;
+
+  int _listRequestId = 0;
+  int _detailRequestId = 0;
+
+  // GETTERS
+  List<ProductModel> get products =>
+      List.unmodifiable(_products);
+
+  ProductModel? get selectedProduct =>
+      _selectedProduct;
+
+  bool get isLoading =>
+      _isLoading || _isDetailLoading;
+
+  bool get isDetailLoading => _isDetailLoading;
   String? get errorMessage => _errorMessage;
 
-  // TODO: Tambahkan setelah Model Yardan tersedia.
-  // List<ProductModel> _products = [];
-  // ProductModel? _selectedProduct;
+  int? get selectedCategoryId =>
+      _selectedCategoryId;
 
-  void _setLoading(bool value) {
-    _isLoading = value;
-    notifyListeners();
-  }
+  String get searchKeyword => _searchKeyword;
+  bool get onlyAvailable => _onlyAvailable;
 
+  bool get isEmpty => _products.isEmpty;
+
+  // STATE MANAGEMENT
   void _setError(String? message) {
     _errorMessage = message;
     notifyListeners();
   }
 
+  // LOAD ALL PRODUCTS
   Future<void> loadProducts() async {
-    _setError(null);
-    _setLoading(true);
+    _selectedCategoryId = null;
+    _searchKeyword = '';
 
-    try {
-      // TODO: repository.getAllProducts();
-      _setError('Repository belum tersedia');
-    } catch (e) {
-      _setError('Gagal mengambil produk: $e');
-    } finally {
-      _setLoading(false);
-    }
+    await _fetchProducts();
   }
 
+  // LOAD PRODUCTS BY CATEGORY
   Future<void> loadProductsByCategory(
     int categoryId,
   ) async {
-    _setError(null);
-
     if (categoryId <= 0) {
       _setError('Kategori tidak valid');
       return;
     }
 
-    _setLoading(true);
+    _selectedCategoryId = categoryId;
+    _searchKeyword = '';
+
+    await _fetchProducts();
+  }
+
+  // SEARCH PRODUCTS
+  Future<void> searchProducts(
+    String keyword,
+  ) async {
+    _searchKeyword = keyword.trim();
+
+    await _fetchProducts();
+  }
+
+  // FILTER AVAILABLE PRODUCTS
+  Future<void> setOnlyAvailable(
+    bool value,
+  ) async {
+    _onlyAvailable = value;
+
+    await _fetchProducts();
+  }
+
+  // FETCH PRODUCTS FROM REPOSITORY
+  Future<void> _fetchProducts() async {
+    final requestId = ++_listRequestId;
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
 
     try {
-      // TODO: repository.getProductsByCategory(categoryId);
-      _setError('Repository belum tersedia');
+      List<ProductModel> result;
+
+      if (_searchKeyword.isNotEmpty) {
+        result = await _repository.searchProducts(
+          _searchKeyword,
+          categoryId: _selectedCategoryId,
+          onlyAvailable: _onlyAvailable,
+        );
+      } else if (_selectedCategoryId != null) {
+        result = await _repository
+            .getProductsByCategory(
+          _selectedCategoryId!,
+          onlyAvailable: _onlyAvailable,
+        );
+      } else {
+        result = await _repository.getAllProducts(
+          onlyAvailable: _onlyAvailable,
+        );
+      }
+
+      if (requestId != _listRequestId) return;
+
+      _products = result;
     } catch (e) {
-      _setError('Gagal mengambil kategori: $e');
+      if (requestId != _listRequestId) return;
+
+      _products = [];
+      _errorMessage = 'Gagal mengambil data produk';
     } finally {
-      _setLoading(false);
+      if (requestId == _listRequestId) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
-  Future<void> searchProducts(String keyword) async {
-    _setError(null);
-
-    if (keyword.trim().isEmpty) {
-      await loadProducts();
-      return;
-    }
-
-    _setLoading(true);
-
-    try {
-      // TODO: repository.searchProducts(keyword.trim());
-      _setError('Repository belum tersedia');
-    } catch (e) {
-      _setError('Pencarian gagal: $e');
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  Future<void> loadProductDetail(int productId) async {
-    _setError(null);
-
+  // LOAD PRODUCT DETAIL
+  Future<void> loadProductDetail(
+    int productId,
+  ) async {
     if (productId <= 0) {
-      _setError('Produk tidak valid');
+      _setError('ID produk tidak valid');
       return;
     }
 
-    _setLoading(true);
+    final requestId = ++_detailRequestId;
+
+    _selectedProduct = null;
+    _errorMessage = null;
+    _isDetailLoading = true;
+
+    notifyListeners();
 
     try {
-      // TODO: repository.getProductById(productId);
-      _setError('Repository belum tersedia');
+      final product =
+          await _repository.getProductById(
+        productId,
+      );
+
+      if (requestId != _detailRequestId) return;
+
+      _selectedProduct = product;
+
+      if (product == null) {
+        _errorMessage = 'Produk tidak ditemukan';
+      }
     } catch (e) {
-      _setError('Gagal mengambil detail produk: $e');
+      if (requestId != _detailRequestId) return;
+
+      _errorMessage =
+          'Gagal mengambil detail produk';
     } finally {
-      _setLoading(false);
+      if (requestId == _detailRequestId) {
+        _isDetailLoading = false;
+        notifyListeners();
+      }
     }
   }
 
+  // REFRESH PRODUCTS
+  Future<void> refreshProducts() async {
+    await _fetchProducts();
+  }
+
+  // RESET FILTER
+  Future<void> resetFilter() async {
+    _selectedCategoryId = null;
+    _searchKeyword = '';
+    _onlyAvailable = false;
+
+    await _fetchProducts();
+  }
+
+  // CLEAR SELECTED PRODUCT
   void clearSelectedProduct() {
-    // TODO: _selectedProduct = null;
+    _detailRequestId++;
+    _selectedProduct = null;
+    _isDetailLoading = false;
+
     notifyListeners();
   }
 
+  // CLEAR ERROR
   void clearError() {
     _setError(null);
   }
 }
-
