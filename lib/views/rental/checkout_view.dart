@@ -17,18 +17,20 @@ class _CheckoutViewState extends State<CheckoutView> {
   DateTime? _endDate;
 
   Future<void> _pickDate(bool isStart) async {
-    final now = DateTime.now();
+    final now = DateUtils.dateOnly(DateTime.now());
+    final first = isStart ? now : (_startDate ?? now);
+    final last = now.add(const Duration(days: 365));
     final picked = await showDatePicker(
       context: context,
-      initialDate: isStart ? now : (_startDate ?? now).add(const Duration(days: 1)),
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
+      initialDate: isStart ? (_startDate ?? now) : (_endDate ?? first),
+      firstDate: first,
+      lastDate: last,
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     setState(() {
       if (isStart) {
         _startDate = picked;
-        if (_endDate != null && !_endDate!.isAfter(picked)) _endDate = null;
+        if (_endDate != null && _endDate!.isBefore(picked)) _endDate = null;
       } else {
         _endDate = picked;
       }
@@ -36,7 +38,7 @@ class _CheckoutViewState extends State<CheckoutView> {
   }
 
   Future<void> _checkout() async {
-    if (_startDate == null || _endDate == null || !_endDate!.isAfter(_startDate!)) {
+    if (_startDate == null || _endDate == null || _endDate!.isBefore(_startDate!)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Pilih tanggal sewa yang benar.')),
       );
@@ -58,12 +60,13 @@ class _CheckoutViewState extends State<CheckoutView> {
       userId: user!.id!,
       startDate: _startDate!,
       endDate: _endDate!,
-      items: cart.items,
     );
 
     if (!mounted) return;
     if (rentalId != null) {
-      Navigator.pushNamed(context, '/payment', arguments: rentalId);
+      await cart.refreshCart();
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, '/payment', arguments: rentalId);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(rentalVm.errorMessage ?? 'Checkout gagal.')),
@@ -107,8 +110,8 @@ class _CheckoutViewState extends State<CheckoutView> {
           const SizedBox(height: 12),
           ...cart.items.map((item) => ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(item.product.name),
-                subtitle: Text('${item.quantity} item × Rp ${item.product.pricePerDay}/hari'),
+                title: Text(item.productName ?? 'Produk'),
+                subtitle: Text('${item.quantity} item × Rp ${item.pricePerDay ?? 0}/hari'),
               )),
           const Divider(),
           Row(
@@ -127,7 +130,7 @@ class _CheckoutViewState extends State<CheckoutView> {
           PrimaryButton(
             label: 'Buat pesanan',
             loading: rentalVm.isLoading,
-            onPressed: cart.items.isEmpty ? null : _checkout,
+            onPressed: cart.items.isEmpty || cart.isLoading ? null : _checkout,
           ),
         ],
       ),

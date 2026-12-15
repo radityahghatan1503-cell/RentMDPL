@@ -18,6 +18,7 @@ class _ProductListViewState extends State<ProductListView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final vm = context.read<ProductViewModel>();
       if (widget.categoryId != null) {
         vm.loadProductsByCategory(widget.categoryId!);

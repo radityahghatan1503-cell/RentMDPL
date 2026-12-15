@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../../viewmodels/rental_viewmodel.dart';
+import '../../core/database/database_constants.dart';
 
 class RentalHistoryView extends StatefulWidget {
   const RentalHistoryView({super.key});
@@ -15,6 +16,7 @@ class _RentalHistoryViewState extends State<RentalHistoryView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final userId = context.read<AuthViewModel>().currentUser?.id;
       if (userId != null) {
         context.read<RentalViewModel>().loadRentalHistory(userId);
@@ -40,7 +42,7 @@ class _RentalHistoryViewState extends State<RentalHistoryView> {
                   child: ListView.separated(
                     padding: const EdgeInsets.all(18),
                     itemCount: vm.rentals.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final rental = vm.rentals[index];
                       return Card(
@@ -54,10 +56,13 @@ class _RentalHistoryViewState extends State<RentalHistoryView> {
                           title: Text(rental.rentalCode,
                               style: const TextStyle(fontWeight: FontWeight.w800)),
                           subtitle: Text(
-                            '${rental.startDate} – ${rental.endDate}\nRp ${rental.totalAmount}',
+                            '${rental.startDate} – ${rental.endDate}\nRp ${rental.grandTotal}',
                           ),
                           isThreeLine: true,
                           trailing: _statusChip(rental.status),
+                          onTap: rental.status == RentalStatus.pending && rental.id != null
+                              ? () => Navigator.pushNamed(context, '/payment', arguments: rental.id!)
+                              : null,
                         ),
                       );
                     },

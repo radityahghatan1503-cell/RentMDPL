@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'product_image.dart';
 import 'package:flutter/material.dart';
 import '../models/product_model.dart';
 
@@ -33,13 +33,7 @@ class ProductCard extends StatelessWidget {
               child: SizedBox(
                 height: 118,
                 width: double.infinity,
-                child: product.imagePath.isNotEmpty
-                    ? Image.file(
-                        File(product.imagePath),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _placeholder(),
-                      )
-                    : _placeholder(),
+                child: ProductImage(imageUrl: product.imageUrl, placeholder: _placeholder()),
               ),
             ),
             Padding(

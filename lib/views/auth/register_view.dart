@@ -15,12 +15,14 @@ class _RegisterViewState extends State<RegisterView> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _password = TextEditingController();
 
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
+    _phone.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -30,7 +32,8 @@ class _RegisterViewState extends State<RegisterView> {
 
     final vm = context.read<AuthViewModel>();
     final success = await vm.register(
-      name: _name.text.trim(),
+      fullName: _name.text.trim(),
+      phone: _phone.text.trim(),
       email: _email.text.trim(),
       password: _password.text,
     );
@@ -86,12 +89,21 @@ class _RegisterViewState extends State<RegisterView> {
               ),
               const SizedBox(height: 14),
               AppTextField(
+                controller: _phone,
+                label: 'Nomor telepon',
+                icon: Icons.phone_outlined,
+                keyboardType: TextInputType.phone,
+                validator: (v) => v == null || !RegExp(r'^\+?[0-9]{8,15}$').hasMatch(v.trim())
+                    ? 'Nomor telepon tidak valid' : null,
+              ),
+              const SizedBox(height: 14),
+              AppTextField(
                 controller: _password,
                 label: 'Password',
                 icon: Icons.lock_outline,
                 obscureText: true,
-                validator: (v) => v == null || v.length < 8
-                    ? 'Password minimal 8 karakter'
+                validator: (v) => v == null || v.length < 6
+                    ? 'Password minimal 6 karakter'
                     : null,
               ),
               const SizedBox(height: 22),

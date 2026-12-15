@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../../viewmodels/profile_viewmodel.dart';
+import '../../viewmodels/cart_viewmodel.dart';
+import '../../viewmodels/rental_viewmodel.dart';
+import '../../viewmodels/payment_viewmodel.dart';
 
 class ProfileView extends StatefulWidget {
   const ProfileView({super.key});
@@ -15,6 +18,7 @@ class _ProfileViewState extends State<ProfileView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final id = context.read<AuthViewModel>().currentUser?.id;
       if (id != null) context.read<ProfileViewModel>().loadProfile(id);
     });
@@ -40,18 +44,30 @@ class _ProfileViewState extends State<ProfileView> {
                       child: Icon(Icons.person, size: 48, color: Color(0xFF244536)),
                     ),
                     const SizedBox(height: 14),
-                    Text(user.name,
+                    Text(user.fullName,
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
                     Text(user.email, textAlign: TextAlign.center,
                         style: const TextStyle(color: Colors.black54)),
                     const SizedBox(height: 24),
-                    _profileTile(Icons.phone_outlined, 'Nomor telepon', user.phone ?? '-'),
+                    _profileTile(Icons.phone_outlined, 'Nomor telepon', user.phone),
                     _profileTile(Icons.location_on_outlined, 'Alamat', user.address ?? '-'),
                     const SizedBox(height: 22),
                     OutlinedButton.icon(
                       onPressed: () async {
-                        await context.read<AuthViewModel>().logout();
+                        final auth = context.read<AuthViewModel>();
+                        final cart = context.read<CartViewModel>();
+                        final rental = context.read<RentalViewModel>();
+                        final payment = context.read<PaymentViewModel>();
+                        if (auth.isLoading || cart.isLoading || rental.isLoading || payment.isLoading || profile.isLoading) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tunggu proses selesai.')));
+                          return;
+                        }
+                        cart.resetCartState();
+                        rental.resetRentalState();
+                        payment.resetPayment();
+                        profile.clearProfile();
+                        await auth.logout();
                         if (!context.mounted) return;
                         Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
                       },

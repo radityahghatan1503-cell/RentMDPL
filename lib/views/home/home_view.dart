@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../viewmodels/home_viewmodel.dart';
-import '../../viewmodels/auth_viewmodel.dart';
 import '../../widgets/product_card.dart';
 import '../product/product_list_view.dart';
 import '../cart/cart_view.dart';
@@ -22,6 +21,7 @@ class _HomeViewState extends State<HomeView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       context.read<HomeViewModel>().loadHomeData();
     });
   }
@@ -86,7 +86,7 @@ class _HomeContent extends StatelessWidget {
                           backgroundColor: const Color(0xFFE8E2D2),
                           child: IconButton(
                             icon: const Icon(Icons.person_outline, color: Color(0xFF244536)),
-                            onPressed: () {},
+                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileView())),
                           ),
                         ),
                       ],
@@ -120,7 +120,7 @@ class _HomeContent extends StatelessWidget {
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: vm.categories.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 12),
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
                         itemBuilder: (context, index) {
                           final category = vm.categories[index];
                           return InkWell(
@@ -154,7 +154,7 @@ class _HomeContent extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Produk populer', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                        const Text('Rekomendasi produk', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                         TextButton(
                           onPressed: () {
                             Navigator.push(context, MaterialPageRoute(
